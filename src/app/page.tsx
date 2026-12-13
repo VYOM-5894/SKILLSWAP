@@ -1,0 +1,391 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowRight, Search, Sparkles } from "lucide-react";
+import type { MatchResult } from "@/lib/types";
+import { useAuth } from "@/components/AuthContext";
+import { SkillConstellation } from "@/components/SkillConstellation";
+import { MatchCard } from "@/components/MatchCard";
+import { ProposeSwapModal } from "@/components/ProposeSwapModal";
+
+const DISCIPLINES = [
+  { name: "Music", note: "Instruments & Theory" },
+  { name: "Programming", note: "Python, Web & Data" },
+  { name: "Design", note: "UI/UX & Systems" },
+  { name: "Languages", note: "Fluent Conversation" },
+  { name: "Creative", note: "Photo, Video & Art" },
+  { name: "Culinary", note: "Regional & Artisan" },
+  { name: "Wellness", note: "Yoga & Breathwork" },
+  { name: "Communication", note: "Speaking & Writing" },
+];
+
+const PROCESS_ROWS = [
+  {
+    index: "01 / 04",
+    title: "UNLIMITED SKILLS",
+    desc: "List every skill you can teach alongside everything you want to learn, tailored to your schedule and city.",
+    tags: ["Multi-skill profile", "Custom topics", "Flexible hours", "Zero fees"],
+  },
+  {
+    index: "02 / 04",
+    title: "2-WAY MUTUAL ENGINE",
+    desc: "Our matching engine ranks double-coincidence pairs first—people who teach what you want and want what you teach.",
+    tags: ["Double overlap", "Proximity boost", "Live search", "Category filter"],
+  },
+  {
+    index: "03 / 04",
+    title: "DIRECT PROPOSALS",
+    desc: "Propose a clear 1-for-1 skill exchange directly from any peer profile without awkward cold messages.",
+    tags: ["Structured pair", "Accept / Decline", "Status tracking", "Verified auth"],
+  },
+  {
+    index: "04 / 04",
+    title: "LIVE 1-ON-1 SESSIONS",
+    desc: "Coordinate meeting times directly inside built-in 1-on-1 chat and mark swaps completed as you grow.",
+    tags: ["Live chat", "IST timestamps", "Mutual growth", "SkillSwap AI"],
+  },
+];
+
+export default function HomePage() {
+  const router = useRouter();
+  const { user, refreshSwapBadge } = useAuth();
+
+  const [offerQuery, setOfferQuery] = useState("");
+  const [wantQuery, setWantQuery] = useState("");
+  const [matches, setMatches] = useState<MatchResult[]>([]);
+  const [personalized, setPersonalized] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [selectedMatch, setSelectedMatch] = useState<MatchResult | null>(null);
+  const [usingCustomQuickSearch, setUsingCustomQuickSearch] = useState(false);
+
+  // Scroll-driven progress for 3D floating community showcase
+  const showcaseRef = useRef<HTMLElement>(null);
+  const [showcaseProgress, setShowcaseProgress] = useState(0);
+
+  useEffect(() => {
+    let raf = 0;
+    const updateScroll = () => {
+      raf = 0;
+      const el = showcaseRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const raw = (vh - rect.top) / (vh + rect.height);
+      setShowcaseProgress(Math.max(0, Math.min(1, raw)));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(updateScroll);
+    };
+    updateScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  const loadMatches = useCallback(
+    async (offerVal: string, wantVal: string, forceQuick: boolean) => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams();
+        params.set("limit", "3");
+        if (forceQuick || !user) {
+          if (offerVal.trim()) params.set("offer", offerVal.trim());
+          if (wantVal.trim()) params.set("want", wantVal.trim());
+        } else {
+          params.set("mode", "all");
+        }
+        const res = await fetch(`/api/matches?${params.toString()}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            matches: MatchResult[];
+            personalized: boolean;
+          };
+          setMatches(data.matches);
+          setPersonalized(data.personalized);
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [user]
+  );
+
+  useEffect(() => {
+    void loadMatches(offerQuery, wantQuery, usingCustomQuickSearch);
+  }, [user, loadMatches, usingCustomQuickSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleQuickSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setUsingCustomQuickSearch(true);
+    void loadMatches(offerQuery, wantQuery, true);
+    document.getElementById("community-showcase")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const topMatches = matches.slice(0, 3);
+  const scrollShift = (showcaseProgress - 0.5) * 2; // -1 to +1 across viewport pass
+
+  return (
+    <div>
+      {/* SECTION 1: Jet-Black Obsidian Hero + Interactive Starfield & Meteors */}
+      <section className="relative overflow-hidden canvas-obsidian min-h-[calc(100vh-116px)] flex items-center cursor-crosshair">
+        <div className="pointer-events-none absolute inset-0 opacity-95">
+          <SkillConstellation />
+        </div>
+
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24 cursor-default">
+          <div className="max-w-3xl space-y-8">
+            <h1 className="font-display text-5xl sm:text-6xl lg:text-[4.8rem] uppercase leading-[0.93] tracking-tight text-[#F5F3EE]">
+              Trade any skill.
+              <br />
+              Learn anything.
+            </h1>
+
+            <p className="text-sm sm:text-base text-white/65 max-w-lg leading-relaxed">
+              A generalized peer-to-peer exchange connecting people who want to teach
+              what they know in return for what they want to learn.
+            </p>
+
+            {/* Clean Generalized Search Bar (Zero Presets) */}
+            <form
+              onSubmit={handleQuickSubmit}
+              className="surface-3d-dark rounded-3xl p-4 sm:p-5 space-y-4 max-w-2xl"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-white/55 mb-1.5">
+                    Skill You Teach
+                  </label>
+                  <input
+                    type="text"
+                    value={offerQuery}
+                    onChange={(e) => setOfferQuery(e.target.value)}
+                    placeholder="Enter any skill you know..."
+                    className="w-full rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-white/50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-widest text-white/55 mb-1.5">
+                    Skill You Want
+                  </label>
+                  <input
+                    type="text"
+                    value={wantQuery}
+                    onChange={(e) => setWantQuery(e.target.value)}
+                    placeholder="Enter any skill to learn..."
+                    className="w-full rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-white/50"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="submit"
+                  className="btn-3d-white rounded-full px-6 py-2.5 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  <span>Find Matches</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById("editorial-statement")
+                      ?.scrollIntoView({ behavior: "smooth" })
+                  }
+                  className="text-xs font-medium text-white/60 hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>Scroll to explore</span>
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {/* Minimal Night-Sky Meteor Control Bar */}
+        <div className="relative z-10 sm:absolute sm:bottom-5 sm:right-48 px-4 pb-5 sm:p-0 flex flex-wrap items-center gap-2.5">
+          <span className="rounded-full border border-white/15 bg-[#08080A]/80 backdrop-blur-md px-3.5 py-1.5 text-[11px] font-medium text-white/70">
+            Click sky for shooting stars
+          </span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("skillswap:meteor-shower"))}
+            className="rounded-full border border-white/25 bg-white/[0.06] hover:bg-white/[0.14] px-3.5 py-1.5 text-[11px] font-semibold text-white inline-flex items-center gap-1.5 backdrop-blur-md cursor-pointer transition-colors"
+          >
+            <Sparkles className="h-3 w-3" />
+            <span>Meteor Shower</span>
+          </button>
+        </div>
+      </section>
+
+      {/* SECTION 2: Light Polarity — Editorial Statement & Discipline Grid */}
+      <section id="editorial-statement" className="bg-white py-24 sm:py-32 text-[#111113]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-4xl mb-16">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8A8780] mb-4">
+              RECIPROCAL LEARNING
+            </p>
+            <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase tracking-tight leading-[0.98]">
+              We are a peer-to-peer exchange built around mutual human expertise.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-l border-[#E5E1D8]">
+            {DISCIPLINES.map((d) => (
+              <Link
+                key={d.name}
+                href={`/explore?category=${encodeURIComponent(d.name)}`}
+                className="group border-r border-b border-[#E5E1D8] p-6 sm:p-7 hover:bg-[#FAF8F4] transition-colors"
+              >
+                <p className="font-display text-2xl text-[#111113] group-hover:translate-x-1 transition-transform">
+                  {d.name}
+                </p>
+                <p className="text-xs text-[#6D6B65] mt-1">{d.note}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 3: Scroll-Driven Community Card Showcase (Light -> Neutral -> Obsidian) */}
+      <section
+        id="community-showcase"
+        ref={showcaseRef}
+        className="relative overflow-hidden py-24 sm:py-32 bg-gradient-to-b from-[#FFFFFF] via-[#EAE7E0] to-[#08080A]"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="text-center mb-14">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-[#5C5B57] mb-2">
+              {personalized
+                ? `PERSONALIZED FOR ${user?.name.toUpperCase()}`
+                : offerQuery || wantQuery
+                ? `LIVE MATCHES · ${(offerQuery || "ANY").toUpperCase()} ⇄ ${(wantQuery || "ANY").toUpperCase()}`
+                : "LIVE PEER EXCHANGE"}
+            </p>
+            <h2 className="font-display text-5xl sm:text-6xl lg:text-7xl uppercase tracking-tight text-[#111113]">
+              Active Community
+            </h2>
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="surface-3d rounded-3xl h-72 animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+              {topMatches.map((match, idx) => {
+                // Clean scroll-driven vertical stagger (no 3D tilt)
+                const translateY = scrollShift * (idx === 1 ? -14 : 12);
+                return (
+                  <div
+                    key={match.user.id}
+                    style={{
+                      transform: `translateY(${translateY.toFixed(1)}px)`,
+                      transition: "transform 90ms linear",
+                    }}
+                  >
+                    <MatchCard
+                      match={match}
+                      isSignedIn={Boolean(user)}
+                      onPropose={(m) => setSelectedMatch(m)}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mt-14 flex justify-center">
+            <Link
+              href="/explore"
+              className="btn-3d-white rounded-full px-7 py-3 text-xs font-semibold inline-flex items-center gap-2"
+            >
+              <span>Explore All Peers</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 4: Matte Obsidian — StudioFinity Numbered Process Rows */}
+      <section className="canvas-obsidian py-20 sm:py-28">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-white/50 mb-2">
+                HOW IT WORKS
+              </p>
+              <h2 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-[#F5F3EE]">
+                The Exchange Flow
+              </h2>
+            </div>
+            <Link
+              href="/build-brief"
+              className="text-xs font-semibold text-white/80 hover:text-white inline-flex items-center gap-1.5"
+            >
+              <span>Problem, Solution &amp; Build Brief</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="divide-y divide-white/12 border-y border-white/12">
+            {PROCESS_ROWS.map((row) => (
+              <div
+                key={row.index}
+                className="py-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-start"
+              >
+                <div className="md:col-span-5 space-y-1.5">
+                  <span className="text-[11px] font-mono text-white/45">
+                    {row.index}
+                  </span>
+                  <h3 className="font-display text-3xl uppercase tracking-tight text-[#F5F3EE]">
+                    {row.title}
+                  </h3>
+                </div>
+
+                <div className="md:col-span-7 space-y-3.5">
+                  <p className="text-sm text-white/70 leading-relaxed max-w-xl">
+                    {row.desc}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {row.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-lg border border-white/12 bg-white/[0.05] px-3 py-1 text-[11px] font-medium text-white/75"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {selectedMatch && user && (
+        <ProposeSwapModal
+          match={selectedMatch}
+          currentUser={user}
+          onClose={() => setSelectedMatch(null)}
+          onCreated={() => {
+            setSelectedMatch(null);
+            void refreshSwapBadge();
+            router.push("/swaps");
+          }}
+        />
+      )}
+    </div>
+  );
+}

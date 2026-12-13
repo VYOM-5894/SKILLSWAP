@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --obsidian: #08080a;
+  --obsidian-soft: #121215;
+  --ivory: #faf8f4;
+  --ivory-card: #ffffff;
+  --ivory-border: #e5e1d8;
+  --ink: #111113;
+  --ink-muted: #5c5b57;
+  --emerald-match: #1e6b52;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--ivory);
+    color: var(--ink);
+  }
+
+  body {
+    background-color: var(--ivory);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+/* Jet-Black Obsidian Canvas with subtle atmospheric sheen */
+.canvas-obsidian {
+  background-color: #08080a;
+  background-image:
+    radial-gradient(circle at 72% 48%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.025) 0%, transparent 45%);
+  color: #f5f3ee;
+}
+
+/* Clean Elevated Ivory Surface */
+.surface-3d {
+  background: #ffffff;
+  border: 1px solid #e5e1d8;
+  box-shadow:
+    0 20px 44px -22px rgba(17, 17, 19, 0.14),
+    0 4px 12px -4px rgba(17, 17, 19, 0.05);
+}
+
+.surface-3d-dark {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+}
+
+.surface-3d-inset {
+  background: #f2efe9;
+  border: 1px solid #e2ddd3;
+}
+
+/* Crisp Editorial Pill Buttons */
+.btn-3d-primary {
+  background: #111113;
+  color: #faf8f4;
+  border: 1px solid #111113;
+  box-shadow: 0 10px 24px -10px rgba(17, 17, 19, 0.45);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.btn-3d-primary:hover {
+  background: #27272b;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -10px rgba(17, 17, 19, 0.55);
+}
+
+.btn-3d-primary:active {
+  transform: translateY(0px);
+}
+
+.btn-3d-white {
+  background: #ffffff;
+  color: #08080a;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 30px -10px rgba(255, 255, 255, 0.25);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
+}
+
+.btn-3d-white:hover {
+  background: #ebe8e1;
+  transform: translateY(-1px);
+}
+
+.btn-3d-secondary {
+  background: #ffffff;
+  color: #111113;
+  border: 1px solid #dbd6cc;
+  box-shadow: 0 4px 12px -6px rgba(17, 17, 19, 0.12);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, background-color 160ms ease;
+}
+
+.btn-3d-secondary:hover {
+  background: #f5f2ec;
+  border-color: #111113;
+  transform: translateY(-1px);
+}
+
+.btn-3d-sage {
+  background: #1e6b52;
+  color: #ffffff;
+  border: 1px solid #185742;
+  box-shadow: 0 10px 22px -8px rgba(30, 107, 82, 0.42);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
+}
+
+.btn-3d-sage:hover {
+  background: #185843;
+  transform: translateY(-1px);
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
